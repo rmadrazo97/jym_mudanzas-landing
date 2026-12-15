@@ -14,7 +14,7 @@ FACTS (use only these; invent no awards, years, figures, certifications or custo
 - Services: mudanzas personalizadas (pisos, chalets, oficinas); portes económicos y urgentes (muebles, recogidas en IKEA y tiendas); transporte de mercancías (particulares y empresas); guardamuebles en España (reformas o cambios de vivienda)
 - Brand line: "Un cambio bien hecho no se nota, se vive."
 - Main CTA text: ¡Pide tu presupuesto ya!
-- Do NOT show any email address: it does not work at present.
+- Email: contacto@mudanzasjym.es (mailto link). The mailbox will be set up before go-live. Never use the old mudanzasjym.com address.
 
 LOOK
 Trustworthy local Madrid moving team: clean Swiss grid, generous whitespace, bold headings (tracking -0.02em). Not a SaaS template. Only these colours: orange #EF7B1D (hover #D96810, tint #FEF3E8), charcoal #555555, deep charcoal #2B2B2B, body #3D3D3D, white, #F6F6F4, hairline #E4E4E0, and WhatsApp green #25D366 only for WhatsApp in the mobile bar. No blue, navy or purple.
@@ -29,10 +29,10 @@ Sticky header: mobile 64px row with logo, call icon, compact "Presupuesto" butto
 3. Problem and solution, 3 cards: precios sorpresa → presupuesto claro desde el minuto uno; muebles golpeados o mal desmontados → protección y embalaje cuidadoso; retrasos y falta de comunicación → puntualidad y contacto directo.
 4. Four service cards (1 column mobile, 2x2 desktop), each with "Consultar este servicio →" that preselects that service in the form and scrolls to it.
 5. Cómo trabajamos, 3 steps: cuéntanos qué necesitas (WhatsApp, teléfono o formulario; fotos o vídeo por WhatsApp); recibe tu presupuesto sin compromiso; nos encargamos de todo (carga, transporte protegido, descarga).
-6. #presupuesto: form first on mobile, then a charcoal contact card with round orange icons (address, both phones, WhatsApp, web); side by side on desktop.
+6. #presupuesto: form first on mobile, then a charcoal contact card with round orange icons (address, both phones, WhatsApp, email, web); side by side on desktop.
 7. Opiniones on #2B2B2B: 5,0/5, 41 reseñas, orange stars, and a button "Ver las reseñas en Google Maps" using a Google Maps search URL for the business name and address. No real reviews have been supplied, so show no review cards and no invented quotes; leave an HTML comment where 3 verbatim reviews will go.
 8. FAQ with native details/summary, rows at least 52px: plantas y alimentos (practical, honest advice); cómo se calcula el presupuesto y fotos por WhatsApp; portes pequeños y recogidas en IKEA y tiendas; solo Madrid o rutas nacionales; cómo funciona el guardamuebles; con cuánta antelación reservar. Where the facts above give no answer (prices, deadlines, storage conditions), say it depends and invite them to ask.
-9. Final CTA with the brand line, main CTA and "Llamar: 680 99 46 57", then a #2B2B2B footer: dark logo, short summary, Instagram, address, both phones, and links to Aviso Legal, Política de Privacidad and Política de Cookies.
+9. Final CTA with the brand line, main CTA and "Llamar: 680 99 46 57", then a #2B2B2B footer: dark logo, short summary, Instagram, address, both phones, email, and links to Aviso Legal, Política de Privacidad and Política de Cookies.
 Sticky bottom bar on mobile only: Llamar (tel:+34680994657), WhatsApp, Presupuesto. Safe-area padding; it must never cover the footer or the focused form field.
 
 FORM
@@ -43,16 +43,16 @@ MOTION (CSS plus IntersectionObserver)
 Only transform, opacity and clip-path. Hero fade-up with 80ms stagger that does not delay LCP; 2px orange scroll progress bar under the header; one-time section reveals with 60ms stagger; the process line draws between steps; button lift and press; card border, lift and arrow nudge; FAQ icon rotation; menu and bottom bar slide. With prefers-reduced-motion: reduce, no movement. Content must never stay hidden if JS fails.
 
 LEGAL PAGES
-Add public/aviso-legal.html, politica-privacidad.html and politica-cookies.html in Spanish, same style, fitted to the facts: static site, no cookies, no analytics, quote details go to WhatsApp by the customer's own action, hosted by Cloudflare. The owner's legal name, NIF and contact email are unknown: mark each one visibly as [PENDIENTE: ...], never invent them.
+Add public/aviso-legal.html, politica-privacidad.html and politica-cookies.html in Spanish, same style, fitted to the facts: static site, no cookies, no analytics, quote details go to WhatsApp by the customer's own action, hosted by Cloudflare. The contact email is contacto@mudanzasjym.es. The owner's legal name and NIF are unknown: mark each one visibly as [PENDIENTE: ...], never invent them.
 
 SEO
-Title "Mudanzas y Portes en Madrid y Pozuelo | Transportes J&M (Mudanzas JyM)"; a concise description with Pozuelo de Alarcón, Madrid, mudanzas, portes y guardamuebles; canonical https://mudanzasjym.es/; Open Graph text tags; valid MovingCompany JSON-LD with name, url, logo, address, both phones, areaServed and sameAs Instagram. Leave out aggregateRating: Google does not accept ratings taken from another site in a business's own markup.
+Title "Mudanzas y Portes en Madrid y Pozuelo | Transportes J&M (Mudanzas JyM)"; a concise description with Pozuelo de Alarcón, Madrid, mudanzas, portes y guardamuebles; canonical https://mudanzasjym.es/; Open Graph text tags; valid MovingCompany JSON-LD with name, url, logo, address, both phones, email, areaServed and sameAs Instagram. Leave out aggregateRating: Google does not accept ratings taken from another site in a business's own markup.
 
 QUALITY
 No horizontal scroll at 360, 390, 768 or 1280px; tap targets at least 44x44px; visible focus; semantic landmarks; one h1 per page; no layout shift; paragraphs of at most 3 lines. Avoid clichés such as "soluciones integrales", "eleva tu experiencia", "sinergia", "en el mundo actual".
 
 TESTS (node:test, no dependencies)
-Keep the existing tests passing and add the new pages to the page list. Add tests for: both tel links and the WhatsApp links; the generated WhatsApp message, including accents, ñ and & (keep that function importable); JSON-LD parses and has no aggregateRating; no email address appears on the site; only the allowed colours are used in the CSS.
+Keep the existing tests passing and add the new pages to the page list. Add tests for: both tel links and the WhatsApp links; the generated WhatsApp message, including accents, ñ and & (keep that function importable); JSON-LD parses and has no aggregateRating; contacto@mudanzasjym.es is the only email address on the site, with a working mailto link; only the allowed colours are used in the CSS.
 
 NOT IN SCOPE
 Deploying, wrangler.jsonc, .github/, and go-live: keep the "Sitio en construcción" banner, every noindex setting and the test that checks them; new pages are noindex too. No email sending or server.
