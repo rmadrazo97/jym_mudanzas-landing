@@ -1,0 +1,12 @@
+{
+  "name": "jym-mudanzas",
+  "account_id": "aa5c2e96e0fbe2fdfa7bbc0821e2b231",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Static files only: no Worker code. Custom domains go in "routes" once the zone is active.
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}
