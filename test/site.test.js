@@ -26,6 +26,11 @@ for (const page of ['index.html', '404.html']) {
   });
 }
 
+test('index.html: canonical link points to mudanzasjym.es', () => {
+  const head = read('index.html').split('</head>')[0];
+  assert.match(head, /<link rel="canonical" href="https:\/\/mudanzasjym\.es\/">/);
+});
+
 // Go-live removes the banner, both noindex settings and this test together, in one change.
 test('not launched: banner and noindex are in place', () => {
   assert.match(read('index.html'), /<meta name="robots" content="noindex">/);
