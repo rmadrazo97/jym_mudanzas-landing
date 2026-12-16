@@ -6,7 +6,9 @@ import { test } from 'node:test';
 const root = new URL('../public/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, root), 'utf8');
 
-for (const page of ['index.html', '404.html']) {
+const pages = ['index.html', '404.html', 'aviso-legal.html', 'politica-privacidad.html', 'politica-cookies.html'];
+
+for (const page of pages) {
   const html = read(page);
 
   test(`${page}: Spanish, one title, one h1`, () => {
@@ -36,4 +38,5 @@ test('not launched: banner and noindex are in place', () => {
   assert.match(read('index.html'), /<meta name="robots" content="noindex">/);
   assert.match(read('index.html'), /class="banner"/);
   assert.match(read('_headers'), /X-Robots-Tag: noindex/);
+  for (const page of pages) assert.match(read(page), /<meta name="robots" content="noindex">/, page);
 });
