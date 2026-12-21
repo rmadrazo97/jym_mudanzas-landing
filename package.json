@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "npx wrangler@4 dev --var LOCAL:1",
     "test": "node --test",
+    "dev:jcargo": "npx wrangler@4 dev --cwd jcargo --var LOCAL:1",
+    "deploy:jcargo": "npm test && npx wrangler@4 deploy --cwd jcargo",
     "deploy": "npm ci && npm test && npx wrangler@4 deploy"
   },
   "engines": {
