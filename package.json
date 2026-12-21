@@ -4,9 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npx wrangler@4 dev",
+    "dev": "npx wrangler@4 dev --var LOCAL:1",
     "test": "node --test",
-    "deploy": "npm test && npx wrangler@4 deploy"
+    "deploy": "npm ci && npm test && npx wrangler@4 deploy"
   },
-  "engines": { "node": ">=24" }
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.24.0"
+  }
 }

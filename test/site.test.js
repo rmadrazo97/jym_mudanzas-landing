@@ -6,7 +6,7 @@ import { test } from 'node:test';
 const root = new URL('../public/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, root), 'utf8');
 
-const pages = ['index.html', '404.html', 'aviso-legal.html', 'politica-privacidad.html', 'politica-cookies.html'];
+const pages = ['index.html', '404.html', 'aviso-legal.html', 'politica-privacidad.html', 'politica-cookies.html', 'portes/index.html', 'guardamuebles/index.html'];
 
 for (const page of pages) {
   const html = read(page);

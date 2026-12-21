@@ -1,6 +1,8 @@
 // Transportes J&M: quote form, menu, header state and motion. No dependencies.
 // The pure functions are exported so the tests can import them.
 
+import { describeLoad, setupTruck } from './camion.js';
+
 export const WHATSAPP_NUMBER = '34680994657';
 
 export const SERVICES = [
@@ -9,6 +11,14 @@ export const SERVICES = [
   'Transporte de mercancías',
   'Guardamuebles',
 ];
+
+// Ads and links can open the page with a service already chosen: /?servicio=portes
+export const SERVICE_LINKS = {
+  mudanza: 'Mudanza completa',
+  portes: 'Porte / muebles sueltos',
+  mercancias: 'Transporte de mercancías',
+  guardamuebles: 'Guardamuebles',
+};
 
 export const LIFTS = ['Sí, en ambos', 'Solo en uno', 'No hay ascensor'];
 
@@ -28,7 +38,7 @@ export function formatDate(iso) {
 
 export function validateQuote(data) {
   const errors = {};
-  if (!SERVICES.includes(data.servicio)) errors.servicio = 'Elige el tipo de servicio.';
+  if (!SERVICES.includes(data.servicio)) errors.servicio = 'Elige qué necesitas.';
   if (!clean(data.origen)) errors.origen = 'Indica desde dónde empieza el servicio.';
   if (data.servicio !== 'Guardamuebles' && !clean(data.destino)) errors.destino = 'Indica el destino.';
   if (!LIFTS.includes(data.ascensor)) errors.ascensor = 'Dinos si hay ascensor.';
@@ -44,6 +54,7 @@ export function buildWhatsAppMessage(data) {
   const lines = [
     'Hola, Transportes J&M. Quiero pedir un presupuesto:',
     `- Servicio: ${clean(data.servicio)}`,
+    ...(clean(data.lista) ? [`- Lista: ${clean(data.lista)}`] : []),
     `- Origen: ${clean(data.origen)}`,
     `- Destino: ${clean(data.destino) || 'Sin destino (guardamuebles)'}`,
     `- Ascensor: ${clean(data.ascensor)}`,
@@ -72,6 +83,7 @@ function readForm(form) {
     nombre: el.nombre.value,
     telefono: el.telefono.value,
     privacidad: el.privacidad.checked,
+    lista: form.dataset.lista,
   };
 }
 
@@ -85,7 +97,7 @@ function setupForm() {
   submit.disabled = false;
 
   const control = (name) => form.querySelector(`[data-field="${name}"]`);
-  const focusTarget = (name) => (name === 'ascensor' ? form.querySelector('input[name="ascensor"]') : control(name));
+  const focusTarget = (name) => (['servicio', 'ascensor'].includes(name) ? form.querySelector(`input[name="${name}"]`) : control(name));
 
   const showError = (name, message) => {
     const box = document.getElementById(`error-${name}`);
@@ -127,13 +139,26 @@ function setupForm() {
   form.addEventListener('input', recheck);
   form.addEventListener('change', recheck);
 
-  // "Consultar este servicio" preselects the service.
+  // Service links and ?servicio= choose the service in the form.
+  const choose = (service) => {
+    form.elements.servicio.value = service;
+    recheck();
+  };
   document.querySelectorAll('[data-servicio]').forEach((link) => {
-    link.addEventListener('click', () => {
-      form.elements.servicio.value = link.dataset.servicio;
-      if (control('servicio').getAttribute('aria-invalid') === 'true') recheck();
-      setTimeout(() => form.elements.servicio.focus({ preventScroll: true }), 0);
-    });
+    link.addEventListener('click', () => choose(link.dataset.servicio));
+  });
+  const wanted = SERVICE_LINKS[new URLSearchParams(window.location.search).get('servicio')];
+  if (wanted) choose(wanted);
+
+  // The truck's list travels with the request.
+  const summary = document.getElementById('form-lista');
+  setupTruck({
+    onChange: (ids) => {
+      const text = describeLoad(ids);
+      form.dataset.lista = text;
+      summary.hidden = !text;
+      document.getElementById('form-lista-texto').textContent = text;
+    },
   });
 
   // The mobile bottom bar steps aside while a field has focus.
@@ -163,14 +188,22 @@ function setupMenu() {
 
 function setupScroll() {
   const header = document.querySelector('.site-header');
-  const bar = document.querySelector('.progress');
+  const watch = (element, name, options) => {
+    if (!element) return;
+    new IntersectionObserver(([entry]) => {
+      document.body.classList.toggle(name, entry.isIntersecting);
+    }, options).observe(element);
+  };
+  // The bottom bar waits until the hero buttons are gone, and leaves for the form and the footer.
+  watch(document.querySelector('.hero .actions'), 'hero-visible');
+  watch(document.querySelector('.form-submit'), 'submit-visible');
+  watch(document.querySelector('.site-footer'), 'footer-visible');
+  watch(document.querySelector('.load-grid'), 'load-visible', { rootMargin: '-40% 0px -40% 0px' });
+
   let queued = false;
   const update = () => {
     queued = false;
-    const doc = document.documentElement;
-    const max = doc.scrollHeight - doc.clientHeight;
-    if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, doc.scrollTop / max) : 0})`;
-    header?.classList.toggle('is-scrolled', doc.scrollTop > 8);
+    header?.classList.toggle('is-scrolled', window.scrollY > 8);
   };
   window.addEventListener('scroll', () => {
     if (!queued) {
@@ -181,9 +214,8 @@ function setupScroll() {
   update();
 }
 
+// Photos open like the roller door of a truck, once.
 function setupReveal() {
-  if (!('IntersectionObserver' in window)) return;
-  const items = document.querySelectorAll('[data-reveal]');
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -191,21 +223,14 @@ function setupReveal() {
         observer.unobserve(entry.target);
       }
     });
-  }, { rootMargin: '0px 0px -10% 0px' });
-  // Only hide what is below the fold, so nothing visible blinks.
-  items.forEach((item) => {
+  }, { rootMargin: '0px 0px -12% 0px' });
+  // Only cover what is below the fold, so nothing visible blinks.
+  document.querySelectorAll('[data-reveal]').forEach((item) => {
     if (item.getBoundingClientRect().top > window.innerHeight) {
       item.classList.add('reveal-pending');
       observer.observe(item);
     }
   });
-
-  const footer = document.querySelector('.site-footer');
-  if (footer) {
-    new IntersectionObserver(([entry]) => {
-      document.body.classList.toggle('footer-visible', entry.isIntersecting);
-    }).observe(footer);
-  }
 }
 
 if (typeof document !== 'undefined') {
@@ -216,4 +241,11 @@ if (typeof document !== 'undefined') {
   run(setupMenu);
   run(setupScroll);
   run(setupReveal);
+  // Curro appears only where the chat server is switched on.
+  window.addEventListener('load', async () => {
+    try {
+      const { activo } = await (await fetch('/api/chat')).json();
+      if (activo) (await import('./chat.js')).setupChat();
+    } catch { /* No chat: the form, the phone and WhatsApp still work. */ }
+  });
 }
