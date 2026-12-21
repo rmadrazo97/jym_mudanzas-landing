@@ -14,6 +14,7 @@ for (const page of pages) {
   test(`jcargo ${page}: Spanish, one title, one h1, working local links`, () => {
     const html = read(page);
     assert.match(html, /<html lang="es">/);
+    assert.doesNotMatch(html, /PENDIENTE/);
     assert.equal(html.match(/<title>[^<]+<\/title>/g)?.length, 1);
     assert.equal(html.match(/<h1[ >]/g)?.length, 1);
     const ids = (text) => new Set([...text.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
