@@ -43,11 +43,10 @@ There is no build step. `npm ci` installs the SDK, which `npm run dev` and the d
 
 ## Not launched yet
 The site carries a "not launched" state, and these pieces must change together:
-- the `class="banner"` element in `public/index.html`
 - `<meta name="robots" content="noindex">` in every page
 - `X-Robots-Tag: noindex` in `public/_headers`
 
-The last test in `test/site.test.js` enforces this state. Go-live removes the banner, both noindex settings and that test in one change. Do not remove any of them unless the change asks for go-live.
+The last test in `test/site.test.js` enforces this state. Go-live removes both noindex settings and that test in one change. Do not remove any of them unless the change asks for go-live.
 
 ## Risks and gaps
 - History is short (3 commits). The most-changed file is `README.md`. Every other file has changed once, so no coupling data exists yet.

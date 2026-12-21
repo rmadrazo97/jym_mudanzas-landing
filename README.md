@@ -9,14 +9,14 @@ Landing page for a moving company in Madrid. The site is plain HTML, CSS and Jav
 | Test | `npm test` |
 | Deploy (a person, never the factory) | `npm run deploy` |
 
-The site is not launched: the banner, the `noindex` meta tags and the `X-Robots-Tag` header stay until go-live. Until then no search engine or AI assistant will list it.
+The site is online but not launched: the `noindex` meta tags and the `X-Robots-Tag` header stay until go-live. Until then no search engine or AI assistant will list it.
 
 ## Go-live checklist
 
 1. Fill in the legal name and NIF marked `[PENDIENTE: ...]` in the three legal pages.
 2. Check that `contacto@mudanzasjym.es` receives email.
 3. Get the owner's OK for two photos: the worker whose face is visible in the hero and in `img/og.jpg`, and the storage corridor shown as their guardamuebles.
-4. In one change: remove the `class="banner"` element, `X-Robots-Tag: noindex` in `public/_headers` and the last test in `test/site.test.js`. In `index.html`, replace the robots meta tag with `<meta name="robots" content="index, follow, max-image-preview:large">`. Do the same in `portes/` and `guardamuebles/`. Remove it from the legal pages, and keep it in `404.html`.
+4. In one change: remove `X-Robots-Tag: noindex` in `public/_headers` and the last test in `test/site.test.js`. In `index.html`, replace the robots meta tag with `<meta name="robots" content="index, follow, max-image-preview:large">`. Do the same in `portes/` and `guardamuebles/`. Remove it from the legal pages, and keep it in `404.html`.
 5. A person runs `npm run deploy`, then adds the site and `sitemap.xml` to Google Search Console and Bing Webmaster Tools. Check that the live `/robots.txt` matches `public/robots.txt`: Cloudflare can add its own rules or block AI crawlers from the dashboard.
 
 ## The chat: Curro
