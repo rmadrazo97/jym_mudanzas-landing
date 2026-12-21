@@ -8,11 +8,11 @@ The site of JCARGO (https://jcargo.es), portes y mudanzas from Madrid. Plain HTM
 | Test | `npm test` |
 | Deploy (a person) | `npm run deploy:jcargo` |
 
-## Before the first deploy
+## Still to do
 
-1. Fill in the text marked `[PENDIENTE: ...]` in `aviso-legal.html` and `privacidad.html`: Spanish law requires a business site to identify its owner. Until then both pages are `noindex`.
+1. Add the owner's NIF and address to `aviso-legal.html`, and the NIF to `privacidad.html`: Spanish law requires both on a business site. Both pages are `noindex`.
 2. Get the owner's OK on the texts.
-3. After deploying, add the site and `sitemap.xml` to Google Search Console.
+3. Add the site and `sitemap.xml` to Google Search Console.
 
 ## Design
 
