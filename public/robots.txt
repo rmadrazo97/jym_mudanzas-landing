@@ -1,0 +1,6 @@
+# Buscadores y asistentes de IA son bienvenidos.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+
+Sitemap: https://mudanzasjym.es/sitemap.xml

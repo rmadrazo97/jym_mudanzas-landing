@@ -1,5 +1,7 @@
 # Landing page brief
 
+> Brief for the first version. The December 2026 redesign keeps its facts, colours, form, legal and quality rules, and replaces its fonts, page order and photo slots.
+
 Build the full landing page for Transportes J&M (also Portes y Mudanzas JyM / Mudanzas JyM), a moving, freight and storage company in Madrid. Replace the placeholder content of public/index.html. Mobile first at 390px, then tablet and desktop. All visible text, aria-labels and errors in natural Peninsular Spanish (tú, warm, professional).
 
 STACK

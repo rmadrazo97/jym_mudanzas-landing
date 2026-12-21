@@ -1,8 +1,9 @@
 // Content checks for the landing page, legal pages and quote form. No dependencies.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
-import { buildWhatsAppMessage, buildWhatsAppUrl, validateQuote } from '../public/app.js';
+import { buildWhatsAppMessage, buildWhatsAppUrl, SERVICE_LINKS, SERVICES, validateQuote } from '../public/app.js';
+import { describeLoad, HOMES, ITEMS, pack, TRUCK } from '../public/camion.js';
 
 const root = new URL('../public/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, root), 'utf8');
@@ -31,7 +32,7 @@ const valid = {
 };
 
 test('index.html: the nine sections are in the specified order', () => {
-  const order = ['inicio', 'ventajas', 'sin-sorpresas', 'servicios', 'como-trabajamos', 'presupuesto', 'opiniones', 'preguntas-frecuentes', 'empezamos'];
+  const order = ['inicio', 'carga', 'servicios', 'como-trabajamos', 'opiniones', 'zona', 'presupuesto', 'preguntas-frecuentes', 'empezamos'];
   const found = [...index.matchAll(/<section[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(found, order);
 });
@@ -73,6 +74,35 @@ test('WhatsApp message: optional fields get a readable fallback', () => {
   assert.match(message, /- Fecha aproximada: Sin fecha concreta/);
 });
 
+test('WhatsApp message carries the truck list only when there is one', () => {
+  assert.doesNotMatch(buildWhatsAppMessage(valid), /Lista/);
+  const lista = describeLoad(['sofa', 'caja', 'caja']);
+  assert.equal(lista, '2 cajas, 1 sofá');
+  assert.ok(buildWhatsAppMessage({ ...valid, lista }).includes(`- Lista: ${lista}`));
+});
+
+test('truck: every piece fits inside, on the floor or on another piece, without overlaps', () => {
+  for (const [name, home] of Object.entries(HOMES)) {
+    const ids = Object.entries(home).flatMap(([id, amount]) => new Array(amount).fill(id));
+    const boxes = pack(ids).map((place) => ({ ...place, w: ITEMS[place.id].w, h: ITEMS[place.id].h }));
+    assert.equal(boxes.length, ids.length);
+    for (const a of boxes) {
+      assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= TRUCK.width && a.y + a.h <= TRUCK.height, `${name}: ${a.id} is outside`);
+      const others = boxes.filter((b) => b !== a && b.row === a.row);
+      assert.ok(!others.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), `${name}: ${a.id} overlaps`);
+      const grounded = a.y + a.h === TRUCK.height || others.some((b) => b.y === a.y + a.h && a.x < b.x + b.w && b.x < a.x + a.w);
+      assert.ok(grounded, `${name}: ${a.id} floats`);
+    }
+  }
+});
+
+test('service links and buttons point to services in the form', () => {
+  const radios = [...index.matchAll(/name="servicio" value="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(radios, SERVICES);
+  assert.deepEqual(Object.values(SERVICE_LINKS), SERVICES);
+  assert.deepEqual([...index.matchAll(/data-servicio="([^"]+)"/g)].map((m) => m[1]), SERVICES);
+});
+
 test('quote validation: errors for invalid answers, none for valid ones', () => {
   assert.deepEqual(validateQuote(valid), {});
   const errors = validateQuote({ servicio: '', origen: ' ', destino: '', ascensor: '', fecha: '2027-02-30', nombre: '', telefono: '12', privacidad: false });
@@ -90,11 +120,14 @@ test('index.html: the form never claims the request was received', () => {
   }
 });
 
-test('JSON-LD parses as a MovingCompany with no aggregateRating', () => {
+const structuredData = () => {
   const blocks = [...index.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1);
-  const data = JSON.parse(blocks[0][1]);
-  assert.equal(data['@type'], 'MovingCompany');
+  return JSON.parse(blocks[0][1])['@graph'];
+};
+
+test('JSON-LD parses as a MovingCompany with no aggregateRating', () => {
+  const data = structuredData().find((item) => item['@type'] === 'MovingCompany');
   assert.equal(data.url, 'https://mudanzasjym.es/');
   assert.equal(data.email, EMAIL);
   assert.deepEqual(data.telephone, ['+34 680 99 46 57', '+34 650 55 91 58']);
@@ -102,6 +135,39 @@ test('JSON-LD parses as a MovingCompany with no aggregateRating', () => {
   assert.deepEqual(data.sameAs, ['https://www.instagram.com/mudanzas_jym']);
   assert.ok(!JSON.stringify(data).includes('aggregateRating'));
   assert.ok(!index.includes('aggregateRating'));
+});
+
+test('JSON-LD questions match the visible FAQ word for word', () => {
+  const visible = [...index.matchAll(/<summary><h3>(.*?)<\/h3>[\s\S]*?<div class="faq-answer">(.*?)<\/div>/g)]
+    .map(([, question, answer]) => [question, [...answer.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]).join(' ')]);
+  const questions = structuredData().find((item) => item['@type'] === 'FAQPage').mainEntity;
+  assert.ok(visible.length >= 6);
+  assert.deepEqual(questions.map((q) => [q.name, q.acceptedAnswer.text]), visible);
+});
+
+test('photos: every size exists, with alt text and fixed dimensions', () => {
+  for (const [, set] of index.matchAll(/srcset="([^"]+)"/g)) {
+    for (const entry of set.split(', ')) {
+      const [path] = entry.split(' ');
+      assert.ok(existsSync(new URL(path.slice(1), root)), path);
+    }
+  }
+  for (const [tag] of index.matchAll(/<img [^>]+>/g)) {
+    assert.match(tag, /\salt="[^"]+"/, tag);
+    assert.match(tag, /\swidth="\d+" height="\d+"/, tag);
+  }
+});
+
+test('absolute site URLs in the head, sitemap and robots.txt exist', () => {
+  const text = [index, read('sitemap.xml'), read('robots.txt'), read('llms.txt')].join('\n');
+  const paths = new Set([...text.matchAll(/https:\/\/mudanzasjym\.es\/([\w./-]*)/g)].map((m) => m[1]).filter(Boolean));
+  assert.ok(paths.has('img/og.jpg') && paths.has('sitemap.xml'));
+  for (const path of paths) assert.ok(existsSync(new URL(path, root)), path);
+});
+
+test('robots.txt lets every crawler in', () => {
+  assert.match(read('robots.txt'), /^User-agent: \*$/m);
+  assert.doesNotMatch(read('robots.txt'), /Disallow/);
 });
 
 test(`${EMAIL} is the only email address on the site`, () => {
@@ -175,7 +241,7 @@ test('text on orange is deep charcoal and meets WCAG AA', () => {
     if (colour) assert.equal(colour, 'var(--deep)', selector.trim());
   }
   // Elements that hold text on orange.
-  for (const name of ['.btn-primary', '.hero-badge', '.step-number', '.contact-icon', '.bar-quote']) {
+  for (const name of ['.btn-primary', '.bar-quote', '.final-cta']) {
     const rule = rules.find(([, selector]) => selector.trim() === name);
     assert.ok(rule, name);
     const own = rule[2].match(/(?:^|;)\s*color:\s*([^;]+)/)?.[1].trim();
@@ -184,3 +250,21 @@ test('text on orange is deep charcoal and meets WCAG AA', () => {
   assert.match(css, /\.final-cta h2 \{[^}]*color: var\(--deep\)/);
   assert.match(css, /\.bottom-bar a \{[^}]*color: var\(--deep\)/);
 });
+
+for (const page of ['portes/index.html', 'guardamuebles/index.html']) {
+  test(`${page}: canonical, one service, and the same header and footer as the home page`, () => {
+    const html = read(page);
+    const url = `https://mudanzasjym.es/${page.replace('index.html', '')}`;
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`));
+    assert.ok(read('sitemap.xml').includes(`<loc>${url}</loc>`));
+    const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+    assert.equal(graph[0].provider['@id'], 'https://mudanzasjym.es/#empresa');
+    const visible = [...html.matchAll(/<summary><h3>(.*?)<\/h3>[\s\S]*?<p>(.*?)<\/p>/g)].map(([, q, a]) => [q, a]);
+    assert.deepEqual(graph.find((item) => item['@type'] === 'FAQPage').mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), visible);
+    for (const part of ['header class="site-header"', 'footer class="site-footer"']) {
+      const block = (text) => text.split(`<${part}`)[1].split(`</${part.split(' ')[0]}>`)[0];
+      assert.equal(block(html), block(index).replaceAll('href="#', 'href="/#'), part);
+    }
+    for (const [, service] of html.matchAll(/\?servicio=(\w+)/g)) assert.ok(SERVICE_LINKS[service], service);
+  });
+}
