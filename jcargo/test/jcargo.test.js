@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
-import { crearEnlace, crearMensaje, describirRuta, validar } from '../public/app.js';
-import worker from '../src/index.js';
+import { crearEnlace, crearMensaje, describirRuta, resumirRuta, validar } from '../public/app.js';
+import { TEXTOS } from '../public/chat.js';
+import { MARCA } from '../src/negocio.js';
+import { servir } from '../src/sitio.js';
 
 const root = new URL('../public/', import.meta.url);
 const read = (name, base = root) => readFileSync(new URL(name, base), 'utf8');
@@ -66,11 +68,34 @@ test('jcargo: every photo size and social image exists', () => {
 test('jcargo: http and www redirect to https://jcargo.es', async () => {
   const env = { ASSETS: { fetch: async () => new Response('ok') } };
   for (const url of ['http://jcargo.es/privacidad?a=1', 'https://www.jcargo.es/privacidad?a=1']) {
-    const r = await worker.fetch(new Request(url), env);
+    const r = await servir(new Request(url), env);
     assert.equal(r.status, 301);
     assert.equal(r.headers.get('location'), 'https://jcargo.es/privacidad?a=1');
   }
-  assert.match((await worker.fetch(new Request('https://jcargo.es/'), env)).headers.get('strict-transport-security'), /max-age/);
+  assert.match((await servir(new Request('https://jcargo.es/'), env)).headers.get('strict-transport-security'), /max-age/);
+});
+
+test('jcargo: only /api/chat reaches the chat server', async () => {
+  const env = { ASSETS: { fetch: async () => new Response('page') } };
+  const pedir = async (path) => (await servir(new Request(`https://jcargo.es${path}`), env, async () => new Response('chat'))).text();
+  assert.deepEqual(await Promise.all(['/api/chat', '/', '/api/otra'].map(pedir)), ['chat', 'page', 'page']);
+});
+
+test('jcargo: Jota hears the route chosen on the map', () => {
+  const sevilla = { valor: 'sevilla', nombre: 'Sevilla', km: 530, via: 'A-4' };
+  assert.equal(resumirRuta(sevilla), 'Madrid → Sevilla, unos 530 km por la A-4');
+  assert.equal(resumirRuta(sevilla, true), 'Sevilla → Madrid, unos 530 km por la A-4');
+  assert.equal(resumirRuta({ valor: 'madrid', km: NaN }), 'Dentro de Madrid');
+  assert.equal(resumirRuta({ valor: 'otra', km: NaN }, true), 'Otra ciudad de España → Madrid');
+  assert.equal(resumirRuta({ valor: 'europa', nombre: 'Europa', km: NaN }), 'Madrid → Europa');
+});
+
+test('jcargo: Jota speaks Spanish and English, says he is an AI and knows the facts of the page', () => {
+  assert.deepEqual(Object.keys(TEXTOS.en), Object.keys(TEXTOS.es));
+  assert.match(TEXTOS.es.aviso[0], /inteligencia artificial/);
+  assert.match(TEXTOS.en.aviso[0], /\bAI\b/);
+  for (const dato of ['613 51 14 82', 'jcargosp@gmail.com', '@jcargo.es']) assert.ok(MARCA.instrucciones.includes(dato) && index.includes(dato), dato);
+  assert.match(read('privacidad.html'), /Jota[^<]+inteligencia artificial/);
 });
 
 test('the two brands never mention each other in public', () => {

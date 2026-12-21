@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { TEXTOS } from '../public/chat.js';
-import { Charla, ESPERA, FALLO, MAX_MENSAJES, utiles } from '../src/conversacion.js';
-import { INSTRUCCIONES } from '../src/negocio.js';
-import { buscarContacto, crearEmail, crearPlantillaWhatsApp, HERRAMIENTA, leerSolicitud, normalizarEmail, normalizarTelefono } from '../src/solicitud.js';
+import { Charla, ESPERA, MAX_MENSAJES, utiles } from '../src/conversacion.js';
+import { MARCA as JCARGO } from '../jcargo/src/negocio.js';
+import { MARCA } from '../src/negocio.js';
+import { buscarContacto, crearEmail, crearHerramienta, crearPlantillaWhatsApp, leerSolicitud, normalizarEmail, normalizarTelefono } from '../src/solicitud.js';
 
 const ana = { nombre: 'Ana', telefono: '600 123 456', email: '', servicio: 'Mudanza completa', origen: 'Pozuelo', destino: 'Chamberí', fecha: '', accesos: '', cosas: '', notas: '', resumen: 'Piso de dos habitaciones.', cerrada: false };
 const dice = (text) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }] });
@@ -22,6 +23,7 @@ function montar(respuestas = [], extra = {}) {
     deleteAll: async () => { datos.clear(); },
   };
   m.charla = new Charla(storage, {
+    marca: MARCA,
     crear: async (p) => {
       m.peticiones.push(structuredClone(p));
       const r = respuestas.shift();
@@ -41,7 +43,7 @@ function montar(respuestas = [], extra = {}) {
 
 test('a confirmed request reaches the owner at once, by email and WhatsApp, only once', async () => {
   const m = montar([dice('¿De dónde a dónde?'), guarda(ana), dice('¿Está bien?'), guarda({ ...ana, cerrada: true }), dice('Hecho.')]);
-  await m.charla.mensaje('Me mudo', { lista: '20 cajas' });
+  await m.charla.mensaje('Me mudo', { contexto: '20 cajas' });
   await m.charla.mensaje('De Pozuelo a Chamberí, Ana, 600 123 456');
   const r = await m.charla.mensaje('Sí');
   assert.equal(r.enviada, true);
@@ -69,7 +71,8 @@ test('a visitor who leaves a phone and goes away is not lost', async () => {
 test('the lead survives when Claude fails', async () => {
   const m = montar([new Error('529')]);
   const r = await m.charla.mensaje("I'm Ana, call me on +44 7700 900123", { idioma: 'en' });
-  assert.deepEqual(r, { respuesta: FALLO.en, fallo: true });
+  assert.equal(r.fallo, true);
+  assert.match(r.respuesta, /WhatsApp at \+34 680 99 46 57/);
   await m.sonar();
   assert.match(m.emails[0].text, /447700900123/);
   assert.equal((await m.charla.storage.get('chat')).mensajes.length, 0);
@@ -159,8 +162,8 @@ test('phones and emails', () => {
 });
 
 test('what a visitor types cannot inject HTML, headers or template line breaks', () => {
-  const s = leerSolicitud({ ...ana, nombre: 'Ana\r\nBcc: x', resumen: '<img src=x onerror=1>\n\nHola' });
-  const email = crearEmail(s, [{ de: 'Cliente', texto: '<script>1</script>' }]);
+  const s = leerSolicitud({ ...ana, nombre: 'Ana\r\nBcc: x', resumen: '<img src=x onerror=1>\n\nHola' }, MARCA);
+  const email = crearEmail(s, [{ de: 'Cliente', texto: '<script>1</script>' }], MARCA);
   assert.doesNotMatch(email.html, /<(script|img)/);
   assert.doesNotMatch(email.subject, /[\r\n]/);
   const { template } = crearPlantillaWhatsApp({ ...s, resumen: '' }, '34600000000', 'aviso');
@@ -168,10 +171,12 @@ test('what a visitor types cannot inject HTML, headers or template line breaks',
 });
 
 test('the tool schema is strict and complete', () => {
-  const { properties, required, additionalProperties } = HERRAMIENTA.input_schema;
-  assert.equal(HERRAMIENTA.strict, true);
-  assert.equal(additionalProperties, false);
-  assert.deepEqual(required, Object.keys(properties));
+  for (const marca of [MARCA, JCARGO]) {
+    const { strict, input_schema: { properties, required, additionalProperties } } = crearHerramienta(marca);
+    assert.equal(strict, true);
+    assert.equal(additionalProperties, false);
+    assert.deepEqual(required, Object.keys(properties));
+  }
 });
 
 test('Curro speaks Spanish and English, says he is an AI and knows the facts of the page', () => {
@@ -180,6 +185,20 @@ test('Curro speaks Spanish and English, says he is an AI and knows the facts of 
   assert.match(TEXTOS.en.aviso[0], /\bAI\b/);
   const index = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   for (const dato of ['680 99 46 57', '650 55 91 58', 'contacto@mudanzasjym.es', 'C. Portugal, 3, 28224 Pozuelo de Alarcón', '43 reseñas']) {
-    assert.ok(INSTRUCCIONES.includes(dato) && index.includes(dato), dato);
+    assert.ok(MARCA.instrucciones.includes(dato) && index.includes(dato), dato);
   }
+});
+
+test('each brand answers, emails and links as itself', async () => {
+  const m = montar([guarda({ ...ana, servicio: 'Elevador exterior', cerrada: true }), dice('Hecho.')], { marca: JCARGO });
+  const r = await m.charla.mensaje('Soy Ana, 600123456', { contexto: 'Madrid → Sevilla' });
+  assert.match(r.whatsapp, /^https:\/\/wa\.me\/34613511482\?/);
+  await m.sonar();
+  const [email] = m.emails;
+  assert.match(email.subject, /Ana, Elevador exterior/);
+  assert.match(email.text, /Ruta elegida en la web: Madrid → Sevilla/);
+  assert.match(email.text, /Jota: Hecho\./);
+  assert.match(decodeURIComponent(email.text), /Somos JCARGO/);
+  assert.doesNotMatch(JSON.stringify([m.peticiones, email]), /jym|curro|680 ?99|EF7B1D/i);
+  assert.doesNotMatch(JSON.stringify(MARCA), /jcargo|jota|613 ?51/i);
 });

@@ -1,23 +1,9 @@
-// JCARGO edge: force HTTPS + canonical host, then serve the static site.
-const CANONICAL = 'jcargo.es';
+// Worker for jcargo.es. The chat engine is shared with the site at the root of the repo.
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    // `npm run dev:jcargo` presents local requests as http://jcargo.es, so it sets LOCAL to skip the redirect.
-    const isJcargo = !env.LOCAL && (url.hostname === CANONICAL || url.hostname === `www.${CANONICAL}`);
+import { crearConversacion, responder } from '../../src/servidor.js';
+import { MARCA } from './negocio.js';
+import { servir } from './sitio.js';
 
-    if (isJcargo && (url.protocol === 'http:' || url.hostname !== CANONICAL)) {
-      url.protocol = 'https:';
-      url.hostname = CANONICAL;
-      return Response.redirect(url.toString(), 301);
-    }
+export const Conversacion = crearConversacion(MARCA);
 
-    const response = await env.ASSETS.fetch(request);
-    if (!isJcargo) return response;
-
-    const headers = new Headers(response.headers);
-    headers.set('Strict-Transport-Security', 'max-age=31536000');
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-  }
-};
+export default { fetch: (request, env) => servir(request, env, responder) };
