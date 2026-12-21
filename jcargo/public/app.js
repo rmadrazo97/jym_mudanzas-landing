@@ -33,6 +33,15 @@ export function describirRuta({ valor, nombre, km }) {
   return { km: `Unos ${km} km por carretera`, origen: 'Madrid', destino: nombre };
 }
 
+// The route as Jota, the chat assistant, hears it.
+export function resumirRuta({ valor, nombre, km, via }, alReves = false) {
+  if (valor === 'madrid') return 'Dentro de Madrid';
+  const extremos = ['Madrid', valor === 'otra' ? 'otra ciudad de España' : nombre];
+  if (alReves) extremos.reverse();
+  const ruta = extremos.join(' → ');
+  return `${ruta[0].toUpperCase()}${ruta.slice(1)}${km ? `, unos ${km} km por la ${via}` : ''}`;
+}
+
 const $ = (selector) => document.querySelector(selector);
 
 function montarRuta() {
@@ -96,6 +105,7 @@ function montarRuta() {
   const anunciar = () => {
     const r = actual();
     $('#ruta-anuncio').textContent = [r.via, describirRuta(r).km].filter(Boolean).join('. ');
+    $('#formulario').dataset.ruta = resumirRuta(r, alReves);
   };
   lista.addEventListener('change', () => { viajar(); anunciar(); });
   girar.hidden = false;
@@ -168,4 +178,11 @@ if (typeof document !== 'undefined' && $('#formulario')) {
   for (const montar of [montarFormulario, montarRuta, montarAlDesplazar]) {
     try { montar(); } catch (error) { console.error(error); }
   }
+  // Jota appears only where the chat server is switched on.
+  addEventListener('load', async () => {
+    try {
+      const { activo } = await (await fetch('/api/chat')).json();
+      if (activo) (await import('./chat.js')).montarChat();
+    } catch { /* No chat: the form, the phone and WhatsApp still work. */ }
+  });
 }

@@ -50,6 +50,8 @@ Then store `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE` (the templ
 
 **Prices.** Curro gives no figures until the owner's rules are in `TARIFAS`, in `src/negocio.js`. What he knows about the business is in the same file.
 
+**Shared engine.** `src/servidor.js`, `src/conversacion.js` and `src/solicitud.js` also run the JCARGO chat, so a change there affects both sites. Each brand has its own `negocio.js`, Worker, secrets and conversations.
+
 **Data.** The server deletes each conversation a day after its last message, or after seven days if the alert could not be delivered. The privacy policy says so: change both together.
 
 ## Content that goes out of date

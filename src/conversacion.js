@@ -1,9 +1,8 @@
 // One conversation: talks to Claude, stores the lead and tells the owners. The Durable Object in
-// index.js supplies the storage and the senders, so the tests can run all of this without network.
+// servidor.js supplies the storage and the senders, so the tests can run all of this without network.
 
-import { INSTRUCCIONES, TELEFONO } from './negocio.js';
 import {
-  HERRAMIENTA, buscarContacto, crearEmail, huella, leerSolicitud, normalizarEmail, normalizarTelefono, seguirPorWhatsApp, tieneContacto,
+  buscarContacto, crearEmail, crearHerramienta, huella, leerSolicitud, normalizarEmail, normalizarTelefono, seguirPorWhatsApp, tieneContacto,
 } from './solicitud.js';
 
 const MINUTO = 60_000;
@@ -12,13 +11,13 @@ export const ESPERA = 10 * MINUTO; // silence that counts as the end of the chat
 export const MAX_MENSAJES = 40;
 const MAX_PASOS = 4;
 
-export const FALLO = {
-  es: `Ahora mismo no puedo contestarte. Llámanos o escríbenos por WhatsApp al ${TELEFONO} y te atendemos.`,
-  en: `I can't answer right now. Call us or message us on WhatsApp at +34 ${TELEFONO} and we'll help you.`,
+const FALLO = {
+  es: (telefono) => `Ahora mismo no puedo contestarte. Llámanos o escríbenos por WhatsApp al ${telefono} y te atendemos.`,
+  en: (telefono) => `I can't answer right now. Call us or message us on WhatsApp at +34 ${telefono} and we'll help you.`,
 };
 const LLENO = {
-  es: `Hemos hablado mucho y prefiero que sigas con una persona. Llámanos o escríbenos por WhatsApp al ${TELEFONO}.`,
-  en: `We've talked a lot, so it's best to continue with a person. Call us or message us on WhatsApp at +34 ${TELEFONO}.`,
+  es: (telefono) => `Hemos hablado mucho y prefiero que sigas con una persona. Llámanos o escríbenos por WhatsApp al ${telefono}.`,
+  en: (telefono) => `We've talked a lot, so it's best to continue with a person. Call us or message us on WhatsApp at +34 ${telefono}.`,
 };
 
 const VACIO = { mensajes: [], dialogo: [], solicitud: null, cerrada: false, ultima: 0, turnos: 0 };
@@ -32,40 +31,43 @@ export function utiles(content) {
 const hoy = (ahora) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'full', timeZone: 'Europe/Madrid' }).format(ahora);
 
 export class Charla {
-  constructor(storage, { crear, enviarEmail, enviarWhatsApp = null, ahora = Date.now, log = console.error }) {
-    Object.assign(this, { storage, crear, enviarEmail, enviarWhatsApp, ahora, log, ocupada: false });
+  constructor(storage, { marca, crear, enviarEmail, enviarWhatsApp = null, ahora = Date.now, log = console.error }) {
+    this.herramienta = crearHerramienta(marca);
+    Object.assign(this, { storage, marca, crear, enviarEmail, enviarWhatsApp, ahora, log, ocupada: false });
   }
 
-  async mensaje(texto, { lista = '', idioma = 'es' } = {}) {
+  async mensaje(texto, { contexto = '', idioma = 'es' } = {}) {
     if (this.ocupada) return { ocupada: true };
     this.ocupada = true;
     try {
-      return await this.turno(texto, lista, idioma);
+      return await this.turno(texto, contexto, idioma);
     } finally {
       this.ocupada = false;
     }
   }
 
-  async turno(texto, lista, idioma) {
+  async turno(texto, contexto, idioma) {
+    const { titulo, etiqueta } = this.marca.contexto;
     const chat = { ...structuredClone(VACIO), ...(await this.storage.get('chat')) };
-    if (chat.turnos >= MAX_MENSAJES) return { respuesta: LLENO[idioma], fallo: true };
+    if (chat.turnos >= MAX_MENSAJES) return { respuesta: LLENO[idioma](this.marca.telefono), fallo: true };
 
     chat.turnos += 1;
     chat.ultima = this.ahora();
     chat.cerrada = false;
-    if (lista && !chat.dialogo.length) chat.dialogo.push({ de: 'Lista del camión', texto: lista });
+    if (contexto && !chat.dialogo.length) chat.dialogo.push({ de: titulo, texto: contexto });
     chat.dialogo.push({ de: 'Cliente', texto });
     const contacto = buscarContacto(texto);
-    if (contacto.telefono || contacto.email) chat.solicitud = { ...leerSolicitud(chat.solicitud ?? {}), ...contacto };
+    if (contacto.telefono || contacto.email) chat.solicitud = { ...leerSolicitud(chat.solicitud ?? {}, this.marca), ...contacto };
     // Saved before calling the model: from here on, an outage cannot lose the lead.
     await this.guardar(chat);
 
     const nuevos = [{
       role: 'user',
-      content: [...(lista && !chat.mensajes.length ? [{ type: 'text', text: `<lista_del_camion>${lista}</lista_del_camion>` }] : []), { type: 'text', text: texto }],
+      content: [...(contexto && !chat.mensajes.length ? [{ type: 'text', text: `<${etiqueta}>${contexto}</${etiqueta}>` }] : []), { type: 'text', text: texto }],
     }];
     if (!chat.mensajes.length) nuevos.push({ role: 'system', content: `Hoy es ${hoy(this.ahora())}.` });
 
+    const fallo = FALLO[idioma](this.marca.telefono);
     let respuesta = '';
     try {
       respuesta = await this.conversar(chat, nuevos);
@@ -73,13 +75,13 @@ export class Charla {
       this.log('chat: fallo del modelo', error?.status ?? error?.name, error?.message);
     }
     if (respuesta) chat.mensajes.push(...nuevos);
-    chat.dialogo.push({ de: 'Curro', texto: respuesta || FALLO[idioma] });
+    chat.dialogo.push({ de: this.marca.asistente, texto: respuesta || fallo });
     await this.guardar(chat);
     const enviada = chat.cerrada && tieneContacto(chat.solicitud);
     return {
-      respuesta: respuesta || FALLO[idioma],
+      respuesta: respuesta || fallo,
       ...(!respuesta && { fallo: true }),
-      ...(enviada && { enviada, whatsapp: seguirPorWhatsApp(chat.solicitud) }),
+      ...(enviada && { enviada, whatsapp: seguirPorWhatsApp(chat.solicitud, this.marca) }),
     };
   }
 
@@ -94,8 +96,8 @@ export class Charla {
         fallbacks: 'default',
         output_config: { effort: 'low' },
         cache_control: { type: 'ephemeral' },
-        system: INSTRUCCIONES,
-        tools: [HERRAMIENTA],
+        system: this.marca.instrucciones,
+        tools: [this.herramienta],
         messages: [...chat.mensajes, ...nuevos],
       });
       if (r.stop_reason === 'schema_enforcement_failed' && !repetida) {
@@ -115,8 +117,8 @@ export class Charla {
   }
 
   anotar(chat, { name, input }) {
-    if (name !== HERRAMIENTA.name) return { is_error: true, content: 'Esa herramienta no existe.' };
-    const nueva = leerSolicitud(input);
+    if (name !== this.herramienta.name) return { is_error: true, content: 'Esa herramienta no existe.' };
+    const nueva = leerSolicitud(input, this.marca);
     // A contact found earlier is kept if the assistant leaves it out or copies it badly.
     if (!normalizarTelefono(nueva.telefono) && normalizarTelefono(chat.solicitud?.telefono)) nueva.telefono = chat.solicitud.telefono;
     if (!normalizarEmail(nueva.email) && normalizarEmail(chat.solicitud?.email)) nueva.email = chat.solicitud.email;
@@ -174,7 +176,7 @@ export class Charla {
         }
       };
       const hechos = [
-        !email || await intentar('el email', () => this.enviarEmail(crearEmail(chat.solicitud, chat.dialogo, { actualizada: Boolean(envio.email) })), () => { envio.email = huella(chat.solicitud); }),
+        !email || await intentar('el email', () => this.enviarEmail(crearEmail(chat.solicitud, chat.dialogo, this.marca, { actualizada: Boolean(envio.email) })), () => { envio.email = huella(chat.solicitud); }),
         !whatsapp || await intentar('el WhatsApp', () => this.enviarWhatsApp(chat.solicitud), () => { envio.whatsapp = true; }),
       ];
       const bien = hechos.every(Boolean);

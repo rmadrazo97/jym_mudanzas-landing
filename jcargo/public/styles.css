@@ -200,7 +200,138 @@ small { font-size: 0.875rem; font-weight: 400; color: var(--gris); }
   .preguntas-rejilla { grid-template-columns: 5fr 7fr; align-items: start; }
   .pedir-rejilla { grid-template-columns: 5fr 7fr; gap: 5rem; }
 }
+/* ---------- Jota, the truck ---------- */
+.jota { overflow: visible; --mx: 0; --my: 0; }
+.jota g, .jota path { transform-box: view-box; }
+.j-borde { fill: var(--blanco); stroke: var(--blanco); stroke-width: 19; stroke-linejoin: round; }
+.j-caja { fill: var(--azul); stroke: var(--azul); stroke-width: 4; stroke-linejoin: round; }
+.j-pliegue { fill: var(--azul-hondo); }
+.j-ruedas rect, .j-espejo rect { fill: var(--tinta); stroke: var(--blanco); stroke-width: 3; }
+.j-espejo path { stroke: var(--blanco); stroke-width: 6; }
+.j-morro { fill: var(--rojo); stroke: var(--blanco); stroke-width: 5; }
+.j-cristal { fill: var(--blanco); }
+.j-ojos circle { fill: var(--tinta); }
+.j-ojos .j-brillo { fill: var(--blanco); }
+.j-ceja { fill: none; stroke: var(--tinta); stroke-width: 5.5; stroke-linecap: round; transition: transform 350ms var(--curva); }
+.j-ceja-i { transform-origin: 101px 101px; }
+.j-ceja-d { transform-origin: 119px 101px; }
+.j-boca { fill: var(--azul-hondo); transform-origin: 110px 159px; transform: scaleY(0.55); transition: transform 300ms var(--curva); }
+.j-faros circle { fill: var(--blanco); }
+.j-inter rect { fill: #ffb020; } /* indicator amber */
+.j-placa { fill: var(--blanco); stroke: var(--tinta); stroke-width: 2.5; }
+.j-letra { fill: none; stroke: var(--rojo); stroke-width: 4; stroke-linecap: round; }
+.j-luces { fill: none; stroke: #ffb020; stroke-width: 6; stroke-linecap: round; opacity: 0; transform-origin: 110px 165px; }
+.j-sombra { fill: var(--tinta); opacity: 0.16; transform-origin: 110px 226px; }
+.j-todo { transform-origin: 110px 226px; }
+.j-cabina { transform-origin: 110px 208px; animation: jota-ralenti 2.8s ease-in-out infinite; }
+.j-espejo-i { transform-origin: 46px 122px; }
+.j-espejo-d { transform-origin: 174px 122px; }
+.j-mirada { transform: translate(calc(var(--mx) * 7px), calc(var(--my) * 5px)); transition: transform 160ms ease-out; }
+.j-ojos { transform-origin: 110px 122px; animation: jota-parpadea 5.2s infinite; }
+
+[data-estado="llega"] .j-todo { animation: jota-llega 1300ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+[data-estado="llega"] .j-sombra { animation: jota-llega 1300ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+[data-estado="saluda"] .j-ceja-i { animation: jota-limpia 420ms ease-in-out infinite alternate; }
+[data-estado="saluda"] .j-ceja-d { animation: jota-limpia 420ms ease-in-out infinite alternate-reverse; }
+[data-estado="saluda"] .j-luces { animation: jota-rafaga 480ms ease-out 2; }
+[data-estado="saluda"] .j-boca { transform: none; }
+[data-estado="piensa"] .j-inter { animation: jota-parpadeo 760ms steps(1) infinite; }
+[data-estado="piensa"] .j-mirada { animation: jota-busca 2.8s ease-in-out infinite; }
+[data-estado="piensa"] .j-ceja-d { transform: translateY(-4px) rotate(-8deg); }
+[data-estado="piensa"] .j-boca { transform: scale(0.6, 0.25); }
+[data-estado="habla"] .j-boca { animation: jota-habla 210ms ease-in-out infinite alternate; }
+[data-estado="habla"] .j-todo { animation: jota-asiente 520ms ease-in-out infinite alternate; }
+[data-estado="celebra"] .j-todo { animation: jota-salta 600ms cubic-bezier(0.3, 0, 0.4, 1) 3; }
+[data-estado="celebra"] .j-sombra { animation: jota-sombra 600ms cubic-bezier(0.3, 0, 0.4, 1) 3; }
+[data-estado="celebra"] .j-luces { animation: jota-rafaga 600ms ease-out 3; }
+[data-estado="celebra"] .j-boca { transform: scaleY(1.15); }
+[data-estado="celebra"] .j-espejo-i { animation: jota-espejo 300ms ease-in-out 6 alternate; }
+[data-estado="celebra"] .j-espejo-d { animation: jota-espejo 300ms ease-in-out 6 alternate-reverse; }
+
+@keyframes jota-ralenti { 50% { transform: translateY(1.5px) scaleY(0.992); } }
+@keyframes jota-parpadea { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.08); } }
+@keyframes jota-llega { 0% { opacity: 0; transform: translate(-46px, -70px) scale(0.12); } 12% { opacity: 1; } 78% { transform: scale(1.06, 1.02); } 88% { transform: scale(1.02, 0.95); } 100% { transform: none; } }
+@keyframes jota-limpia { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes jota-rafaga { 0% { opacity: 0; transform: scale(0.85); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes jota-parpadeo { 0% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes jota-busca { 0%, 100% { transform: translate(-7px, -4px); } 45%, 55% { transform: translate(7px, -4px); } }
+@keyframes jota-habla { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@keyframes jota-asiente { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg) scaleY(1.012); } }
+@keyframes jota-salta { 0%, 100% { transform: scale(1.05, 0.92); } 50% { transform: translateY(-24px) scale(0.98, 1.03); } }
+@keyframes jota-sombra { 50% { transform: scale(0.7); } }
+@keyframes jota-espejo { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+
+/* ---------- Chat ---------- */
+.enlace-chat { min-height: 44px; margin-top: 0.25rem; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 0.18em; color: var(--azul); cursor: pointer; }
+.enlace-chat[hidden] { display: none; }
+.chat-boton { position: fixed; z-index: 16; right: 0.75rem; bottom: calc(0.75rem + env(safe-area-inset-bottom)); display: flex; align-items: flex-end; padding: 0; border: 0; background: none; cursor: pointer; transition: transform 500ms var(--curva), bottom 400ms var(--curva), visibility 0s; }
+.chat-boton .jota { flex: none; width: 76px; height: 82px; filter: drop-shadow(0 5px 9px rgba(23, 24, 61, 0.28)); transition: transform 300ms var(--curva); }
+.chat-globo { margin: 0 0.375rem 2.5rem 0; padding: 0.75rem 1rem 0.5625rem; border: 3px solid var(--azul); border-radius: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--azul); background: var(--blanco); transform-origin: 100% 100%; transition: transform 400ms var(--curva), opacity 250ms, visibility 0s; }
+.chat-globo.es-oculto { opacity: 0; visibility: hidden; transform: scale(0.7); transition: transform 300ms, opacity 200ms, visibility 0s 300ms; }
+.chat-boton:has(.es-oculto) { pointer-events: none; }
+.chat-boton .jota { pointer-events: auto; }
+.chat-boton:focus-visible { outline: none; }
+.chat-boton:focus-visible .jota { outline: 3px solid var(--rojo); outline-offset: 4px; border-radius: 12px; }
+.chat-abierto .chat-boton { visibility: hidden; transform: translateY(130%); }
+.chat-boton:active .jota { transform: scale(0.94); }
+@media (hover: hover) { .chat-boton:hover .jota { transform: translateY(-4px); } }
+
+.chat { position: fixed; z-index: 40; inset: auto; top: var(--vv-top, 0); left: 0; width: 100%; height: var(--vv-alto, 100dvh); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--gris); background: var(--blanco); overflow: clip; }
+.chat[open] { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); animation: chat-abre 450ms var(--curva); }
+@keyframes chat-abre { from { opacity: 0; transform: translateY(2rem); } }
+.chat-cabecera { position: relative; display: flex; align-items: center; gap: 0.875rem; margin: calc(0.5rem + env(safe-area-inset-top)) 0.5rem 0; padding: 0.875rem 0.75rem 0.875rem 1.25rem; border-radius: 20px; color: var(--blanco); background: var(--azul); }
+.chat-cabecera::before { content: ""; position: absolute; inset: 6px; border: 2.5px solid var(--blanco); border-radius: 15px; pointer-events: none; }
+.chat-cabecera .jota { flex: none; width: 84px; height: 90px; }
+.chat-nombre { flex: 1; min-width: 0; align-self: flex-end; padding-bottom: 0.5rem; font-size: 0.9375rem; line-height: 1.25; }
+.chat-nombre h2 { font-size: 2rem; color: var(--blanco); }
+.chat-controles { display: flex; align-self: flex-start; }
+.chat-controles button { min-width: 44px; min-height: 44px; padding: 0.125rem 0.375rem 0; border: 0; border-radius: 10px; font-size: 0.9375rem; font-weight: 600; color: var(--blanco); background: none; cursor: pointer; }
+.chat-controles :focus-visible { outline-color: var(--blanco); outline-offset: -4px; }
+.chat-idioma { text-decoration: underline; text-underline-offset: 0.18em; }
+.chat-cerrar svg { width: 20px; height: 20px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.chat-mensajes { display: flex; flex-direction: column; gap: 0.625rem; padding: 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+.chat-mensajes:focus-visible { outline-offset: -4px; }
+.chat-mensajes > :first-child { margin-top: auto; }
+.chat-mensaje { max-width: 86%; padding: 0.75rem 1rem 0.5625rem; border-radius: 14px; line-height: 1.4; color: var(--tinta); background: var(--azul-claro); white-space: pre-wrap; overflow-wrap: anywhere; animation: chat-entra 350ms var(--curva); }
+.chat-jota { align-self: flex-start; border-bottom-left-radius: 3px; }
+.chat-cliente { align-self: flex-end; border-bottom-right-radius: 3px; color: var(--blanco); background: var(--azul); }
+.chat-aviso { font-size: 0.875rem; line-height: 1.4; }
+@keyframes chat-entra { from { opacity: 0; transform: translateY(0.5rem); } }
+/* Typing: the arrows of a roadworks sign. */
+.chat-flechas { display: flex; gap: 3px; padding-block: 0.875rem; }
+.chat-flechas i { width: 13px; height: 18px; background: var(--azul); clip-path: polygon(0 0, 42% 0, 100% 50%, 42% 100%, 0 100%, 58% 50%); animation: chat-flecha 1s infinite; }
+.chat-flechas i:nth-child(2) { animation-delay: 160ms; }
+.chat-flechas i:nth-child(3) { animation-delay: 320ms; }
+@keyframes chat-flecha { 0%, 60%, 100% { opacity: 0.2; } 25% { opacity: 1; } }
+.chat-opciones { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1.25rem 0.875rem; }
+.chat-opciones:empty { display: none; }
+.chat-opciones > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5625rem 0.875rem 0.375rem; border: 2px solid var(--azul); border-radius: 10px; font-size: 1rem; font-weight: 700; line-height: 1.2; text-decoration: none; color: var(--azul); background: var(--blanco); cursor: pointer; }
+.chat-opciones .chat-whatsapp { color: var(--blanco); background: var(--azul); }
+.chat-formulario { display: flex; align-items: flex-end; gap: 0.5rem; padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 2px solid var(--linea); border-radius: 0; }
+.chat-formulario textarea { flex: 1; min-width: 0; min-height: 50px; max-height: 8rem; padding: 0.8125rem 0.9375rem 0.5625rem; border: 2px solid var(--linea); border-radius: 12px; line-height: 1.4; color: var(--tinta); background: var(--blanco); resize: none; field-sizing: content; }
+.chat-formulario textarea::placeholder { color: #6b6d86; opacity: 1; }
+.chat-formulario textarea:focus { border-color: var(--azul); outline: 0; }
+.chat-enviar { flex: none; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 12px; color: var(--blanco); background: var(--azul); cursor: pointer; transition: transform 160ms var(--curva); }
+.chat-enviar:active { transform: scale(0.94); }
+.chat-enviar svg { width: 24px; height: 24px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+/* On phones Jota parks on the bottom bar, and leaves the form alone. */
+@media (max-width: 999px) {
+  body:not(.ve-cartel, .ve-formulario, .ve-pie) .chat-boton { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  .ve-formulario .chat-boton { visibility: hidden; transform: translateX(130%); transition: transform 500ms var(--curva), visibility 0s 500ms; }
+}
+@media (max-width: 359px) {
+  .chat-cabecera { gap: 0.5rem; padding-left: 1rem; }
+  .chat-cabecera .jota { width: 62px; height: 67px; }
+}
+@media (min-width: 700px) {
+  .chat-boton { right: 1.75rem; }
+  .chat-boton .jota { width: 104px; height: 112px; }
+  .chat-globo { margin-bottom: 4rem; }
+  .chat { top: auto; left: auto; right: 1.5rem; bottom: 1.5rem; width: 26rem; height: min(41rem, calc(100dvh - 3rem)); border-radius: 28px; box-shadow: 0 30px 90px -20px rgba(23, 24, 61, 0.55); }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }
+  /* Visible at once, so it can take the focus back when the chat closes. */
+  .chat-boton { transition: none !important; }
 }
