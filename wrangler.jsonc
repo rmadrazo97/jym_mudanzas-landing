@@ -9,11 +9,11 @@
     { "pattern": "mudanzasjym.es", "custom_domain": true },
     { "pattern": "www.mudanzasjym.es", "custom_domain": true }
   ],
-  // Static files are served directly. Only the chat runs Worker code.
+  // src/sitio.js runs first on pages: it redirects http and www to https://mudanzasjym.es.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/*", "!/brand/*", "!/fonts/*", "!/img/*"],
     "not_found_handling": "404-page"
   },
   // One Durable Object per conversation. The secrets it needs are listed in README.md.

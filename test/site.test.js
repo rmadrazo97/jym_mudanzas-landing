@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { servir } from '../src/sitio.js';
 
 const root = new URL('../public/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, root), 'utf8');
@@ -33,9 +34,21 @@ test('index.html: canonical link points to mudanzasjym.es', () => {
   assert.match(head, /<link rel="canonical" href="https:\/\/mudanzasjym\.es\/">/);
 });
 
-// Go-live removes both noindex settings and this test together, in one change.
-test('not launched: noindex is in place', () => {
-  assert.match(read('index.html'), /<meta name="robots" content="noindex">/);
-  assert.match(read('_headers'), /X-Robots-Tag: noindex/);
-  for (const page of pages) assert.match(read(page), /<meta name="robots" content="noindex">/, page);
+test('search engines can index every page except the 404, and no placeholder text is left', () => {
+  assert.doesNotMatch(read('_headers'), /noindex/);
+  for (const page of pages) {
+    assert.equal(/noindex/.test(read(page)), page === '404.html', page);
+    assert.doesNotMatch(read(page), /PENDIENTE/, page);
+  }
+  for (const page of ['index.html', 'portes/index.html', 'guardamuebles/index.html']) assert.match(read(page), /<meta name="robots" content="index, follow, max-image-preview:large">/, page);
+});
+
+test('http and www redirect to https://mudanzasjym.es', async () => {
+  const env = { ASSETS: { fetch: async () => new Response('ok') } };
+  for (const url of ['http://mudanzasjym.es/portes/?a=1', 'http://www.mudanzasjym.es/portes/?a=1', 'https://www.mudanzasjym.es/portes/?a=1']) {
+    const r = await servir(new Request(url), env, null, 'mudanzasjym.es');
+    assert.equal(r.status, 301);
+    assert.equal(r.headers.get('location'), 'https://mudanzasjym.es/portes/?a=1');
+  }
+  assert.equal((await servir(new Request('https://mudanzasjym.es/portes/'), env, null, 'mudanzasjym.es')).status, 200);
 });

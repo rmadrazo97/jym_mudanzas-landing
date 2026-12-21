@@ -1,6 +1,6 @@
 # JCARGO
 
-The site of JCARGO (https://jcargo.es), portes y mudanzas from Madrid. Plain HTML, CSS and JavaScript in `public/`, no build step. A small Worker redirects http and www to https://jcargo.es (`src/sitio.js`) and runs the chat. The chat engine and its one dependency, the Anthropic SDK, are shared with the site at the root of the repo (`../src/`).
+The site of JCARGO (https://jcargo.es), portes y mudanzas from Madrid. Plain HTML, CSS and JavaScript in `public/`, no build step. A small Worker redirects http and www to https://jcargo.es (`../src/sitio.js`) and runs the chat. The chat engine and its one dependency, the Anthropic SDK, are shared with the site at the root of the repo (`../src/`).
 
 | Task | Command, from the repo root |
 |---|---|

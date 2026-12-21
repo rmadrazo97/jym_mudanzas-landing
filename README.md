@@ -11,15 +11,14 @@ Landing page for a moving company in Madrid. The site is plain HTML, CSS and Jav
 | Test | `npm test` |
 | Deploy (a person, never the factory) | `npm run deploy` |
 
-The site is online but not launched: the `noindex` meta tags and the `X-Robots-Tag` header stay until go-live. Until then no search engine or AI assistant will list it.
+The site launched on 22 December 2026: search engines and AI assistants can index it.
 
-## Go-live checklist
+## Still to do
 
-1. Fill in the legal name and NIF marked `[PENDIENTE: ...]` in the three legal pages.
+1. Add the owner's NIF to the legal notice and the privacy and cookie policies: Spanish law requires it on a business site.
 2. Check that `contacto@mudanzasjym.es` receives email.
-3. Get the owner's OK for two photos: the worker whose face is visible in the hero and in `img/og.jpg`, and the storage corridor shown as their guardamuebles.
-4. In one change: remove `X-Robots-Tag: noindex` in `public/_headers` and the last test in `test/site.test.js`. In `index.html`, replace the robots meta tag with `<meta name="robots" content="index, follow, max-image-preview:large">`. Do the same in `portes/` and `guardamuebles/`. Remove it from the legal pages, and keep it in `404.html`.
-5. A person runs `npm run deploy`, then adds the site and `sitemap.xml` to Google Search Console and Bing Webmaster Tools. Check that the live `/robots.txt` matches `public/robots.txt`: Cloudflare can add its own rules or block AI crawlers from the dashboard.
+3. Get the owner's OK on the texts and two photos: the worker whose face is visible in the hero and in `img/og.jpg`, and the storage corridor shown as their guardamuebles.
+4. Add the site and `sitemap.xml` to Google Search Console and Bing Webmaster Tools. Check that the live `/robots.txt` matches `public/robots.txt`: Cloudflare can add its own rules or block AI crawlers from the dashboard.
 
 ## The chat: Curro
 
@@ -50,7 +49,7 @@ Then store `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE` (the templ
 
 **Prices.** Curro gives no figures until the owner's rules are in `TARIFAS`, in `src/negocio.js`. What he knows about the business is in the same file.
 
-**Shared engine.** `src/servidor.js`, `src/conversacion.js` and `src/solicitud.js` also run the JCARGO chat, so a change there affects both sites. Each brand has its own `negocio.js`, Worker, secrets and conversations.
+**Shared engine.** `src/servidor.js`, `src/conversacion.js` and `src/solicitud.js` also run the JCARGO chat, and `src/sitio.js` its redirects, so a change there affects both sites. Each brand has its own `negocio.js`, Worker, secrets and conversations.
 
 **Data.** The server deletes each conversation a day after its last message, or after seven days if the alert could not be delivered. The privacy policy says so: change both together.
 
