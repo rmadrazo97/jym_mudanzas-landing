@@ -5,6 +5,8 @@ Written from source commit `2f0040849971231b4d357a20fadff878e5e4f14c`.
 ## What this is
 This is the landing page for a moving company in Madrid. The site is plain HTML, CSS and JavaScript in `public/`, with no build step, served by Cloudflare Workers static assets. A Worker in `src/` answers `/api/chat` with the Claude API. Its only dependency is `@anthropic-ai/sdk`.
 
+`jcargo/` is a separate site for a separate brand, JCARGO (jcargo.es), with its own Worker config, README and tests. Neither public site may mention or link to the other; a test checks it. `npm run deploy:jcargo` publishes it, and only a person runs it.
+
 Main folders and files:
 - `public/`: the site (`index.html`, `404.html`, three legal pages, `styles.css`, `_headers` for Cloudflare response headers).
 - `public/app.js`: quote form, menu and scroll effects. `public/camion.js`: the truck visitors load, whose list goes into the WhatsApp message.

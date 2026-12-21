@@ -1,5 +1,7 @@
 # JYM Mudanzas landing page
 
+This repo also holds a second, independent site: JCARGO (jcargo.es), in [`jcargo/`](jcargo/README.md). It has its own Worker, brand and tests. Everything below is about mudanzasjym.es.
+
 Landing page for a moving company in Madrid. The site is plain HTML, CSS and JavaScript in `public/`, with no build step. The chat (Curro) is a small Cloudflare Worker in `src/` that uses the Claude API. Its only dependency is the Anthropic SDK.
 
 | Task | Command |
