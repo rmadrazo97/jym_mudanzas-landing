@@ -12,7 +12,7 @@ Main folders and files:
 - `public/app.js`: quote form, menu and scroll effects. `public/camion.js`: the truck visitors load, whose list goes into the WhatsApp message.
 - `public/chat.js` and `public/curro.js`: the chat window and its character. `app.js` loads them only when `/api/chat` says the chat is active.
 - `public/portes/`, `public/guardamuebles/`: service pages. They repeat the header and footer of `index.html`.
-- `src/index.js`: the Worker. `src/servidor.js`: the `/api/chat` server, which JCARGO's Worker also uses, with the next two files. `src/conversacion.js`: one conversation (history, lead, alerts, deletion). `src/solicitud.js`: the lead, the email and the WhatsApp template. `src/negocio.js`: Curro's instructions and the owner's price rules.
+- `src/index.js`: the Worker. `src/sitio.js`: redirects to https without www, for both sites. `src/servidor.js`: the `/api/chat` server, which JCARGO's Worker also uses, with the next two files. `src/conversacion.js`: one conversation (history, lead, alerts, deletion). `src/solicitud.js`: the lead, the email and the WhatsApp template. `src/negocio.js`: Curro's instructions and the owner's price rules.
 - `public/img/`: photos from the business's own Google Maps profile, as AVIF and WebP in up to three widths. Number plates and an outdated email and website on the vans are cropped or masked: do not swap in the originals.
 - `public/fonts/`: Mona Sans with its OFL licence.
 - `public/robots.txt`, `public/sitemap.xml`, `public/llms.txt`: for search engines and AI assistants. Keep their facts in step with `index.html`.
@@ -43,12 +43,8 @@ There is no build step. `npm ci` installs the SDK, which `npm run dev` and the d
 - No lint or format tool is configured.
 - Do not edit or commit `node_modules/` or `.wrangler/` (both are git-ignored).
 
-## Not launched yet
-The site carries a "not launched" state, and these pieces must change together:
-- `<meta name="robots" content="noindex">` in every page
-- `X-Robots-Tag: noindex` in `public/_headers`
-
-The last test in `test/site.test.js` enforces this state. Go-live removes both noindex settings and that test in one change. Do not remove any of them unless the change asks for go-live.
+## Launched
+Search engines can index the site since 22 December 2026. Only `404.html` keeps `noindex`; a test in `test/site.test.js` checks it.
 
 ## Risks and gaps
 - History is short (3 commits). The most-changed file is `README.md`. Every other file has changed once, so no coupling data exists yet.

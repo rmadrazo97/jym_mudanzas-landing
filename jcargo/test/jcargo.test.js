@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { crearEnlace, crearMensaje, describirRuta, resumirRuta, validar } from '../public/app.js';
 import { TEXTOS } from '../public/chat.js';
 import { MARCA } from '../src/negocio.js';
-import { servir } from '../src/sitio.js';
+import { servir } from '../../src/sitio.js';
 
 const root = new URL('../public/', import.meta.url);
 const read = (name, base = root) => readFileSync(new URL(name, base), 'utf8');
@@ -68,16 +68,16 @@ test('jcargo: every photo size and social image exists', () => {
 test('jcargo: http and www redirect to https://jcargo.es', async () => {
   const env = { ASSETS: { fetch: async () => new Response('ok') } };
   for (const url of ['http://jcargo.es/privacidad?a=1', 'https://www.jcargo.es/privacidad?a=1']) {
-    const r = await servir(new Request(url), env);
+    const r = await servir(new Request(url), env, null, 'jcargo.es');
     assert.equal(r.status, 301);
     assert.equal(r.headers.get('location'), 'https://jcargo.es/privacidad?a=1');
   }
-  assert.match((await servir(new Request('https://jcargo.es/'), env)).headers.get('strict-transport-security'), /max-age/);
+  assert.match((await servir(new Request('https://jcargo.es/'), env, null, 'jcargo.es')).headers.get('strict-transport-security'), /max-age/);
 });
 
 test('jcargo: only /api/chat reaches the chat server', async () => {
   const env = { ASSETS: { fetch: async () => new Response('page') } };
-  const pedir = async (path) => (await servir(new Request(`https://jcargo.es${path}`), env, async () => new Response('chat'))).text();
+  const pedir = async (path) => (await servir(new Request(`https://jcargo.es${path}`), env, async () => new Response('chat'), 'jcargo.es')).text();
   assert.deepEqual(await Promise.all(['/api/chat', '/', '/api/otra'].map(pedir)), ['chat', 'page', 'page']);
 });
 

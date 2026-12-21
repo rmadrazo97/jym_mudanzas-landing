@@ -193,14 +193,8 @@ test('the email is a mailto link in the contact card, the footer and each legal 
   for (const page of legalPages) assert.ok(read(page).includes(link), page);
 });
 
-test('legal pages: the only placeholders are the legal name and the NIF', () => {
-  const allowed = new Set(['[PENDIENTE: nombre legal del titular]', '[PENDIENTE: NIF]']);
-  for (const page of legalPages) {
-    const found = new Set(read(page).match(/\[PENDIENTE:[^\]]*\]/g) ?? []);
-    assert.ok(found.size > 0, page);
-    for (const item of found) assert.ok(allowed.has(item), `${page}: ${item}`);
-  }
-  for (const page of ['index.html', '404.html']) assert.doesNotMatch(read(page), /PENDIENTE/);
+test('legal pages name the owner', () => {
+  for (const page of legalPages) assert.match(read(page), /Javier Crespo, que opera como Transportes J&amp;M/, page);
 });
 
 test('CSS uses only the brand colours', () => {
